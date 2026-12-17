@@ -15,7 +15,7 @@ G4 are closed below, on the runs and on the reading of the body against the repo
 and 3.4 did not close it: one maintainer wrote both callers. Every claim here names the run or
 the file it was read from.
 
-Last updated: 2026-12-09T22:40Z (ci: add the supply-chain malware scan gate)
+Last updated: 2026-12-17T13:02Z (test(render_report): pin MAX_STATE_ENTRIES, MAX_MARKER_CHARS, BODY_LIMIT and DROP_NOTICE boundary behaviour)
 rather than three, because a contributor who picked up two of them learned no format at all. The
 organization's `ISSUE_CONTRACT.md` in `posture-sec/.github` defines PI-1: a marker line naming the
 repository, the roadmap row, the kind and the wave tier, then nine numbered sections in the order a
@@ -819,6 +819,27 @@ it is why this repository's value right now is the plumbing rather than the find
   a missing required field and a non-dict entry still return `None` (no previous state);
   `tests/test_state_validation.py` covers both raise paths, all None-returning paths, and second-
   entry validation. **Issue:** #58.
+- [x] **9.70** Pin `MAX_STATE_ENTRIES` boundary behaviour in `scripts/render_report.py:35`.
+  Done-when: `tests/test_scripts_render_reportpy_max_state_entries.py` exercises `encode_state()`
+  with `MAX_STATE_ENTRIES` as the budget at the 199, 200 and 201 finding boundaries plus a
+  representative three-finding input, asserting the exact kept/omitted counts, sorted fingerprint
+  slice and marker length, and pins the 200 default via the function signature and the
+  `--max-state-entries` parser default; stdlib only, no network. **Issue:** #218.
+- [x] **9.71** Pin `MAX_MARKER_CHARS` boundary behaviour in `scripts/render_report.py:36`.
+  Done-when: `tests/test_scripts_render_reportpy_max_marker_chars.py` exercises `encode_state()`
+  with a marker exactly at the 20,000-character ceiling (kept whole, omitted 0), over the ceiling
+  by two characters (entry dropped, encoded payload becomes `W10`) and a representative
+  two-entry input, pinning the constant; stdlib only, no network. **Issue:** #219.
+- [x] **9.72** Pin `BODY_LIMIT` boundary behaviour in `scripts/render_report.py:38`.
+  Done-when: `tests/test_scripts_render_reportpy_body_limit.py` exercises `fit_body()` at exactly
+  65,536 characters (returned unchanged, dropped 0), one character over (single row dropped and
+  the notice inserted before the marker) and representative under/over-limit bodies, pinning the
+  constant; stdlib only, no network. **Issue:** #220.
+- [x] **9.73** Pin `DROP_NOTICE` boundary behaviour in `scripts/render_report.py:39`.
+  Done-when: `tests/test_scripts_render_reportpy_drop_notice.py` pins the template literal,
+  renders the notice at the `dropped=0`/`BODY_LIMIT` boundary and a representative `dropped=7`
+  input, and asserts `fit_body()` emits no notice at the ceiling and exactly one formatted notice
+  over it; stdlib only, no network. **Issue:** #221.
 ## 6. Gates
 
 - [x] **G1** CI green on `main`: `ci / python` passing on the merged commit, and
@@ -884,7 +905,7 @@ it is why this repository's value right now is the plumbing rather than the find
 | 1 | The action | 11 | 11 | 100% |
 | 2 | Public shape | 12 | 13 | 92% |
 | 3 | Real use | 8 | 8 | 100% |
-| 9 (backlog) | Backlog, not scheduled | 70 | 71 | 99% |
+| 9 (backlog) | Backlog, not scheduled | 74 | 75 | 99% |
 | **All phases** | **Readiness total** | **38** | **39** | **97%** |
 | Gates | G1 to G5 | 4 | 5 | 80% |
 <!-- PROGRESS:END -->
@@ -893,6 +914,7 @@ it is why this repository's value right now is the plumbing rather than the find
 
 | Date (UTC) | Change | Tasks |
 | --- | --- | --- |
+| 2026-12-17T13:02Z | Tasks 9.70 to 9.73 close locally: added focused boundary and representative unit tests for `MAX_STATE_ENTRIES`, `MAX_MARKER_CHARS`, `BODY_LIMIT`, and `DROP_NOTICE` in `scripts/render_report.py` across four new stdlib-only test modules (`tests/test_scripts_render_reportpy_max_state_entries.py`, `tests/test_scripts_render_reportpy_max_marker_chars.py`, `tests/test_scripts_render_reportpy_body_limit.py`, `tests/test_scripts_render_reportpy_drop_notice.py`), pinning the constant values, the 199/200/201 entry budget boundary, the 20,000-character marker ceiling, the 65,536-character body ceiling, and the drop-notice template; no production code changed, so escaping and the hidden state comment are untouched. | 9.70, 9.71, 9.72, 9.73 |
 | 2026-11-28T12:55Z | Replace unverified Run 1 (`132891045102` / ledger `65434172`) in `docs/MAINNET_RUN.md` and align 3.3/3.8 notes with a verified live `stellar-gauge check` mainnet run at ledger `65716863` (commit `3a2aad12088d61541c53fb33bcba4b40fa440b93`, `2026-11-28T12:53:16Z`, exit 0, 1 info finding) and explicitly document that `watch.yml` runs on testnet under D-03. | 3.3, 3.8 |
 | 2026-11-25 | Task 3.8 closes: record Tuesday 2026-11-10 scheduled run proof (Run 42826185995, Job 129863979977), verify fallback leave-alone path with no inputs context; earlier 65434172 note in `docs/MAINNET_RUN.md` superseded on 2026-11-28. | 3.8 |
 | 2026-11-25 | Merged dependabot PR #178: routine dependency bump, merged after the roadmap gate asked for this row. No task changes and no behaviour change; the pinned tool and action versions move together. | none ticked |
